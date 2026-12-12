@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>傻白每日用药打卡表</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1f2329; --sub:#8a9099;
+    --line:#e7e9ee; --ok:#16a34a; --okbg:#e9f7ef;
+    --morning:#2563eb; --noon:#d97706; --afternoon:#7c3aed;
+    --evening:#0d9488; --night:#475569; --danger:#dc2626;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.5;}
+  .wrap{max-width:720px; margin:0 auto; padding:14px 12px 90px;}
+  header{text-align:center; padding:6px 0 12px;}
+  header h1{font-size:20px; margin:0 0 4px;}
+  .date{font-size:14px; color:var(--sub);}
+  .date b{color:var(--ink); font-size:16px;}
+  .tabs{display:flex; gap:8px; margin:14px 0;}
+  .tab{flex:1; text-align:center; padding:10px 0; border-radius:10px;
+    background:#fff; color:var(--sub); border:1px solid var(--line);
+    font-size:15px; cursor:pointer; user-select:none;}
+  .tab.on{background:var(--ink); color:#fff; border-color:var(--ink); font-weight:600;}
+  .grp{background:var(--card); border-radius:14px; margin-bottom:12px;
+    overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.04);}
+  .grp-hd{display:flex; align-items:center; gap:8px; padding:11px 14px;
+    font-weight:600; font-size:15px; border-bottom:1px solid var(--line);}
+  .dot{width:10px; height:10px; border-radius:50%;}
+  .grp-hd .cnt{margin-left:auto; font-size:13px; color:var(--sub); font-weight:400;}
+  .item{display:flex; align-items:center; gap:12px; padding:11px 14px;
+    border-bottom:1px solid var(--line); cursor:pointer; user-select:none;}
+  .item:last-child{border-bottom:none;}
+  .item .lbl{flex:1; font-size:15px;}
+  .item .hint{font-size:12px; color:var(--sub); margin-top:1px;}
+  .box{width:26px; height:26px; border-radius:8px; border:2px solid #cbd2dc;
+    flex-shrink:0; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-size:16px; transition:.15s;}
+  .item.done .box{background:var(--ok); border-color:var(--ok);}
+  .item.done .lbl{color:var(--sub); text-decoration:line-through;}
+  .prev{background:var(--card); border-radius:14px; padding:12px 14px;
+    margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.04);}
+  .prev-hd{font-size:14px; color:var(--sub); margin-bottom:8px; display:flex; justify-content:space-between;}
+  .chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .chip{font-size:12px; padding:4px 9px; border-radius:20px; background:#eef1f5; color:#6b7280;}
+  .chip.ok{background:var(--okbg); color:var(--ok);}
+  .note{background:var(--card); border-radius:14px; padding:12px 14px; margin-bottom:12px;}
+  .note label{font-size:14px; font-weight:600; display:block; margin-bottom:6px;}
+  .note textarea{width:100%; border:1px solid var(--line); border-radius:8px;
+    padding:9px; font-size:14px; font-family:inherit; resize:vertical; min-height:64px;}
+  .prog{margin:2px 2px 14px; text-align:center;}
+  .prog .bar{height:8px; background:#e7e9ee; border-radius:6px; overflow:hidden; margin-top:6px;}
+  .prog .fill{height:100%; background:var(--ok); width:0; transition:.3s;}
+  .prog .txt{font-size:13px; color:var(--sub);}
+  .tblwrap{overflow-x:auto; background:var(--card); border-radius:14px; padding:8px; box-shadow:0 1px 2px rgba(0,0,0,.04);}
+  table{border-collapse:collapse; font-size:12px; white-space:nowrap;}
+  th,td{border:1px solid var(--line); padding:5px 7px; text-align:center;}
+  td.name{text-align:left; position:sticky; left:0; background:#fff; min-width:96px; max-width:120px; white-space:normal;}
+  td.y{color:var(--ok); font-weight:700;}
+  td.n{color:#cfd4dc;}
+  th.today{color:var(--morning);}
+  .legend{font-size:12px; color:var(--sub); margin:8px 4px; text-align:center;}
+  .foot{position:fixed; left:0; right:0; bottom:0; background:rgba(245,246,248,.95);
+    backdrop-filter:blur(6px); border-top:1px solid var(--line); padding:10px 12px;}
+  .foot-in{max-width:720px; margin:0 auto; display:flex; gap:10px;}
+  .btn{flex:1; padding:12px; border-radius:10px; border:none; font-size:15px; cursor:pointer; font-weight:600;}
+  .btn.ghost{background:#fff; color:var(--sub); border:1px solid var(--line);}
+  .btn.danger{background:#fff; color:var(--danger); border:1px solid #f3c9c9;}
+  .hidden{display:none;}
+  .empty{color:var(--sub); font-size:13px;}
+  .tip{font-size:12px; color:var(--sub); text-align:center; margin:4px 0 10px;}
+
+  .stat{display:flex; gap:8px; margin:2px 2px 14px;}
+  .stat .sc{flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:9px 4px; text-align:center; box-shadow:0 1px 2px rgba(0,0,0,.04);}
+  .stat .num{font-size:22px; font-weight:700; color:var(--ok); line-height:1.1;}
+  .stat .cap{font-size:11px; color:var(--sub); margin-top:3px;}
+  .chip.miss{background:#fdecec; color:var(--danger); cursor:pointer;}
+  td.n{color:var(--danger); background:#fff5f5; font-weight:700;}
+  td.future{color:#dfe3ea; background:#fafbfc;}
+  .remind{background:var(--card); border-radius:14px; padding:12px 14px; margin:2px 0 14px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04); border-left:3px solid var(--danger);}
+  .remind.all-done{border-left-color:var(--ok);}
+  .remind .rh{font-size:14px; font-weight:600; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;}
+  .remind .rh .tag{font-size:12px; font-weight:400; color:var(--sub);}
+  .remind .rbody .chip{cursor:pointer;}
+  th.ws,td.ws{border-left:2px solid var(--morning);}
+  th.wkh{background:#f0f4ff; color:var(--ink); font-size:12px;}
+  th.wk-cur{background:#e6f7ee; color:var(--ok);}
+  th.today{background:#fff3e0; color:var(--noon);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>傻白每日用药打卡</h1>
+    <div class="date" id="todayTxt"></div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab on" data-v="today">今日打卡</div>
+    <div class="tab" data-v="history">近两周总览</div>
+  </div>
+
+  <div id="viewToday">
+    <div class="stat">
+      <div class="sc"><div class="num" id="stStreak">0</div><div class="cap">连续打卡(天)</div></div>
+      <div class="sc"><div class="num" id="stWeek" style="color:var(--morning)">0</div
