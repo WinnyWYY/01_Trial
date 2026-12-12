@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>傻白每日用药打卡</title>
+<style>
+:root{
+  --bg:#f4f5f7; --card:#ffffff; --ink:#1f2329; --sub:#8a9099;
+  --green:#16a34a; --green-bg:#e9f7ee; --blue:#2563eb; --purple:#7c3aed;
+  --red:#dc2626; --red-bg:#fdecec; --line:#e6e8eb; --done:#111827;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+  font-size:17px;line-height:1.5;padding-bottom:120px;}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 0;}
+h1{text-align:center;font-size:21px;margin:10px 0 16px;letter-spacing:1px;}
+.tabs{display:flex;gap:10px;margin-bottom:14px;}
+.tab{flex:1;padding:13px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card);color:var(--sub);font-size:16px;font-weight:600;text-align:center;cursor:pointer;}
+.tab.on{background:var(--done);color:#fff;border-color:var(--done);}
+.diag{font-size:13px;text-align:center;padding:7px 10px;border-radius:9px;margin-bottom:12px;}
+.diag.ok{background:var(--green-bg);color:var(--green);}
+.diag.bad{background:var(--red-bg);color:var(--red);}
+.stats{display:flex;gap:10px;margin-bottom:12px;}
+.stat{flex:1;background:var(--card);border-radius:12px;padding:14px 6px;text-align:center;border:1px solid var(--line);}
+.stat .num{font-size:26px;font-weight:800;}
+.stat .lab{font-size:12px;color:var(--sub);margin-top:2px;}
+.stat.a .num{color:var(--green);} .stat.b .num{color:var(--blue);} .stat.c .num{color:var(--purple);}
+.progline{text-align:center;font-size:14px;color:var(--sub);margin:4px 0 8px;}
+.bar{height:8px;background:#e5e7eb;border-radius:6px;overflow:hidden;margin-bottom:16px;}
+.bar>i{display:block;height:100%;background:var(--green);width:0;transition:width .25s;}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;border:1px solid var(--line);}
+.card h3{margin:0 0 10px;font-size:16px;}
+.grp{margin-bottom:16px;}
+.grp-head{display:flex;align-items:center;gap:8px;margin:2px 0 8px;font-weight:700;font-size:15px;color:var(--blue);}
+.grp-head .cnt{font-size:12px;color:var(--sub);font-weight:500;}
+.item{display:flex;align-items:center;gap:12px;padding:13px 12px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer;}
+.item .box{width:26px;height:26px;border-radius:7px;border:2px solid #cbd0d6;flex:0 0 auto;
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:800;}
+.item.done{background:var(--green-bg);border-color:var(--green);}
+.item.done .box{background:var(--green);border-color:var(--green);}
+.item .txt{flex:1;} .item .nm{font-weight:600;} .item .mt{font-size:12px;color:var(--sub);}
+.miss{display:inline-block;margin:5px 7px 0 0;padding:7px 11px;background:var(--red-bg);
+  color:var(--red);border-radius:20px;font-size:14px;cursor:pointer;border:1px solid #f3c2c2;}
+.prevrow{font-size:14px;margin:6px 0;}
+.prevrow .g{color:var(--green);font-weight:600;} .prevrow .r{color:var(--red);font-weight:600;}
+textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:10px;
+  font-size:15px;font-family:inherit;background:#fbfbfc;resize:vertical;}
+.foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:12px 14px calc(12px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;display:flex;gap:12px;}
+.btn{flex:1;padding:14px;border-radius:12px;font-size:15px;font-weight:700;border:1px solid var(--line);
+  background:var(--card);cursor:pointer;}
+.btn.danger{color:var(--red);border-color:#f3c2c2;}
+table.ov{border-collapse:collapse;width:100%;font-size:13px;}
+table.ov th,table.ov td{border:1px solid var(--line);padding:6px 4px;text-align:center;}
+table.ov th.nm,table.ov td.nm{text-align:left;position:sticky;left:0;background:var(--card);min-width:96px;font-size:12px;}
+table.ov th.today,table.ov td.today{background:#eef4ff;}
+table.ov td.y{color:var(--green);font-weight:800;} table.ov td.n{color:var(--red);font-weight:800;}
+table.ov td.dash{color:#c9ccd1;}
+.ovscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.weektag{font-size:13px;color:var(--sub);margin:10px 0 4px;font-weight:600;}
+.daysum td{font-weight:700;}
+.hide{display:none;}
+.tip{font-size:12px;color:var(--sub);text-align:center;margin:4px 0 14px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>傻白每日用药打卡</h1>
+
+  <div class="tabs">
+    <div class="tab on" id="tabToday">今日打卡</div>
+    <div class="tab" id="tabOverview">近两周总览</div>
+  </div>
+
+  <div class="diag" id="diag">初始化…</div>
+
+  <div id="pageToday">
+    <div class="stats">
+      <div class="stat a"><div class="num" id="stStreak">0</div><div class="lab">连续打卡(天)</div></div>
+      <div class="stat b"><div class="num" id="stWeek">0</div><div class="lab">本周已打(天)</div></div>
+      <div class="stat c"><div class="num" id="stTotal">0</div><div class="lab">累计打卡(天)</div></div>
+    </div>
+    <div class="progline" id="progTxt">已完成 0 / 0 项</div>
+    <div class="bar"><i id="progBar"></i></div>
+
+    <div class="card">
+      <h3>前一天打卡情况</h3>
+      <div id="prevBox" class="tip">—</div>
+    </div>
+
+    <div class="card">
+      <h3>今日漏服提醒 <span style="font-weight:400;color:var(--sub);font-size:13px;">点标签可直接补打</span></h3>
+      <div id="missBox" class="tip">—</div>
+    </div>
+
+    <div class="card">
+      <h3>今日打卡项</h3>
+      <div id="itemList"></div>
+    </div>
+
+    <div class="card">
+      <h3>备注（拒食 / 软便 / 漏服）</h3>
+      <textarea id="noteBox" placeholder="今天有什么异常情况，随手记一笔…"></textarea>
+    </div>
+    <div class="tip" id="dateTip"></div>
+  </div>
+
+  <div id="pageOverview" class="hide">
+    <div class="card">
+      <h3>近两周总览（周日 → 周六）</h3>
+      <div class="tip">✓ 已完成 · <span style="color:var(--red)">✗</span> 漏项 · — 未到</div>
+      <div id="ovBox"></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="btn" id="btnExport">导出记录(JSON)</div>
+    <div class="btn danger" id="btnClear">一键清空全部</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var KEY = "shabai_checkin_v3";
+  var DAY = 86400000;
+
+  // ---- 20 个打卡项（来自 PDF「三、一周勾选表」）----
+  var GROUPS = [
+    {name:"早课 · 09:00", items:[
+      {id:"e_bpx", nm:"血压药", mt:"1 颗（贝那普利+氨氯地平）"},
+      {id:"e_ans", nm:"安肾", mt:"1 颗（AminAvast）"},
+      {id:"e_atn", nm:"安替诺", mt:"1 粒（Antinol Plus）"},
+      {id:"e_dqs", nm:"胆汁酸", mt:"半袋（爱宠欣复合胆汁）"},
+      {id:"e_cnn", nm:"肠宁", mt:"半袋（诺安肠宁）"},
+      {id:"e_pmd", nm:"匹莫苯丹", mt:"1/8 颗（心脏药）"},
+      {id:"e_abk", nm:"艾波克", mt:"半颗（Apoquel 3.6mg）"}
+    ]},
+    {name:"午间 · 12:00", items:[
+      {id:"m_yn", nm:"幽宁", mt:"1 支（餐前1h，约11:00先喝）"},
+      {id:"m_xst", nm:"血栓药", mt:"1 颗（氯吡格雷）"},
+      {id:"m_yei", nm:"胰酶", mt:"随餐撒适量（全天≤1颗）"}
+    ]},
+    {name:"晚课 · 18:00", items:[
+      {id:"n_bpx", nm:"血压药", mt:"1 颗"},
+      {id:"n_ans", nm:"安肾", mt:"1 颗"},
+      {id:"n_atn", nm:"安替诺", mt:"1 粒"},
+      {id:"n_dqs", nm:"胆汁酸", mt:"半袋"},
+      {id:"n_cnn", nm:"肠宁", mt:"半袋"}
+    ]},
+    {name:"眼药水", items:[
+      {id:"eye1", nm:"眼药水 第1次", mt:"早（东沙→干细胞→新噬角）"},
+      {id:"eye2", nm:"眼药水 第2次", mt:"午"},
+      {id:"eye3", nm:"眼药水 第3次", mt:"下午"},
+      {id:"eye4", nm:"眼药水 第4次", mt:"晚"},
+      {id:"eye5", nm:"眼药水 第5次", mt:"睡前（溃疡重可加第6次）"}
+    ]}
+  ];
+  var ALL = [];
+  for (var gi=0; gi<GROUPS.length; gi++){ ALL = ALL.concat(GROUPS[gi].items); }
+  var TOTAL = ALL.length;
+
+  // ---- 存储层（带容错）----
+  var memStore = {};
+  var storageOK = true;
+  function load(){
+    try{
+      var s = localStorage.getItem(KEY);
+      return s ? JSON.parse(s) : {};
+    }catch(e){
+      storageOK = false;
+      return memStore || {};
+    }
+  }
+  function save(obj){
+    try{ localStorage.setItem(KEY, JSON.stringify(obj)); }
+    catch(e){ storageOK=false; memStore = obj; }
+  }
+  var DB = load();
+  if (!DB || typeof DB !== "object") DB = {};
+  if (!DB.days) DB.days = {};   // { "2026-12-12": {items:{id:1}, note:""} }
+
+  // ---- 日期工具（本地日期）----
+  function ymd(d){
+    var y=d.getFullYear(), m=("0"+(d.getMonth()+1)).slice(-2), dd=("0"+d.getDate()).slice(-2);
+    return y+"-"+m+"-"+dd;
+  }
+  function todayStr(){ return ymd(new Date()); }
+  function addDays(dateStr, n){
+    var p=dateStr.split("-"); var d=new Date(+p[0], +p[1]-1, +p[2]); d.setDate(d.getDate()+n); return ymd(d);
+  }
+  function dayObj(dateStr){ return DB.days[dateStr]; }
+  function isChecked(dateStr, id){
+    var o=DB.days[dateStr]; return !!(o && o.items && o.items[id]);
+  }
+  function doneCount(dateStr){
+    var o=DB.days[dateStr]; if(!o||!o.items) return 0;
+    var c=0; for(var k in o.items){ if(o.items[k]) c++; } return c;
+  }
+  function hasAny(dateStr){ return doneCount(dateStr)>0; }
+
+  // ---- 今日页渲染 ----
+  function renderToday(){
+    var t = todayStr();
+    if(!DB.days[t]) DB.days[t] = {items:{}, note:""};
+    var day = DB.days[t];
+
+    // 列表
+    var box = document.getElementById("itemList");
+    var html = "";
+    for (var gi=0; gi<GROUPS.length; gi++){
+      var g=GROUPS[gi];
+      html += '<div class="grp"><div class="grp-head">'+g.name+' <span class="cnt" data-gc="'+gi+'"></span></div>';
+      for (var ii=0; ii<g.items.length; ii++){
+        var it=g.items[ii];
+        var on = !!day.items[it.id];
+        html += '<div class="item'+(on?' done':'')+'" data-id="'+it.id+'">'
+             +   '<div class="box">'+(on?'✓':'')+'</div>'
+             +   '<div class="txt"><div class="nm">'+it.nm+'</div><div class="mt">'+it.mt+'</div></div>'
+             + '</div>';
+      }
+      html += '</div>';
+    }
+    box.innerHTML = html;
+
+    // 绑定点击
+    var items = box.querySelectorAll(".item");
+    for (var q=0;q<items.length;q++){
+      items[q].onclick = function(){
+        var id=this.getAttribute("data-id");
+        var cur=DB.days[todayStr()]; if(!cur.items)cur.items={};
+        cur.items[id] = !cur.items[id];
+        save(DB); renderToday(); refreshStats();
+      };
+    }
+    // 分组计数
+    for (var gi2=0; gi2<GROUPS.length; gi2++){
+      var el=document.querySelector('[data-gc="'+gi2+'"]');
+      var d=0; for(var z=0;z<GROUPS[gi2].items.length;z++){ if(day.items[GROUPS[gi2].items[z].id]) d++; }
+      if(el) el.textContent = d+"/"+GROUPS[gi2].items.length;
+    }
+
+    // 进度
+    var done=doneCount(t);
+    document.getElementById("progTxt").textContent = "已完成 "+done+" / "+TOTAL+" 项";
+    document.getElementById("progBar").style.width = (TOTAL? (done/TOTAL*100):0)+"%";
+
+    // 备注
+    var nb=document.getElementById("noteBox");
+    nb.value = day.note||"";
+    nb.oninput=function(){ DB.days[todayStr()].note=this.value; save(DB); };
+
+    // 漏服提醒
+    var mb=document.getElementById("missBox");
+    var missList=[]; for(var z2=0;z2<ALL.length;z2++){ if(!day.items[ALL[z2].id]) missList.push(ALL[z2]); }
+    if(done===0){
+      mb.innerHTML = '<span class="tip">还没有任何打卡，点上面的项目开始吧。</span>';
+    }else if(missList.length===0){
+      mb.innerHTML = '<span style="color:var(--green);font-weight:700;">✓ 已全部完成，棒！</span>';
+    }else{
+      var mh="";
+      for(var z3=0;z3<missList.length;z3++){ mh+='<span class="miss" data-mid="'+missList[z3].id+'">'+missList[z3].nm+'</span>'; }
+      mb.innerHTML = mh;
+      var ms=mb.querySelectorAll(".miss");
+      for(var z4=0;z4<ms.length;z4++){
+        ms[z4].onclick=function(){
+          var id=this.getAttribute("data-mid");
+          DB.days[todayStr()].items[id]=true; save(DB); renderToday(); refreshStats();
+        };
+      }
+    }
+
+    // 前一天
+    var y=addDays(t,-1); var pb=document.getElementById("prevBox");
+    if(!hasAny(y)){ pb.innerHTML='<span class="tip">'+y+' 无打卡记录</span>'; }
+    else{
+      var yo=DB.days[y]; var ymiss=[]; for(var z5=0;z5<ALL.length;z5++){ if(!yo.items[ALL[z5].id]) ymiss.push(ALL[z5].nm); }
+      var yc=doneCount(y);
+      var s='<div class="prevrow">'+y+'：完成 <span class="g">'+yc+'/'+TOTAL+'</span> 项</div>';
+      if(ymiss.length){ s+='<div class="prevrow">漏 <span class="r">'+ymiss.length+' 项</span>：'+ymiss.join("、")+'</div>'; }
+      else s+='<div class="prevrow"><span class="g">全部完成 ✓</span></div>';
+      if(yo.note) s+='<div class="prevrow">备注：'+yo.note+'</div>';
+      pb.innerHTML=s;
+    }
+
+    document.getElementById("dateTip").textContent = "今天："+t+"  数据存于本机浏览器";
+  }
+
+  // ---- 统计 ----
+  function refreshStats(){
+    var t=todayStr();
+    // 连续：从今天或（今天没打则）从昨天往前数
+    var streak=0, cursor=t;
+    if(!hasAny(cursor)) cursor=addDays(cursor,-1);
+    while(hasAny(cursor)){ streak++; cursor=addDays(cursor,-1); }
+    document.getElementById("stStreak").textContent=streak;
+
+    // 本周（周日为首）
+    var now=new Date(); var wd=now.getDay(); // 0=Sun
+    var sunday=addDays(t,-wd);
+    var week=0; for(var i=0;i<7;i++){ if(hasAny(addDays(sunday,i))) week++; }
+    document.getElementById("stWeek").textContent=week;
+
+    // 累计
+    var total=0; for(var k in DB.days){ if(hasAny(k)) total++; }
+    document.getElementById("stTotal").textContent=total;
+  }
+
+  // ---- 总览（周日为首，覆盖更早/上周/本周三块）----
+  function renderOverview(){
+    var box=document.getElementById("ovBox");
+    var t=todayStr(); var now=new Date(); var wd=now.getDay();
+    var thisSunday=addDays(t,-wd);
+    var html="";
+    // 三周：更早(-14)、上周(-7)、本周(0)
+    var offs=[-14,-7,0];
+    var labels={"-14":"上上周","-7":"上周","0":"本周"};
+    for(var w=0;w<offs.length;w++){
+      var off=offs[w];
+      html+='<div class="weektag">'+labels[off]+'（'+addDays(thisSunday,off)+' 起）</div>';
+      html+='<div class="ovscroll"><table class="ov"><tr><th class="nm">项目</th>';
+      var wdName=["日","一","二","三","四","五","六"];
+      for(var d=0;d<7;d++){
+        var ds=addDays(thisSunday,off+d);
+        var isToday = (ds===t);
+        html+='<th'+(isToday?' class="today"':'')+'>'+wdName[d]+'<br><span style="font-weight:400;color:var(--sub);font-size:11px;">'+ds.slice(5)+'</span></th>';
+      }
+      html+='</tr>';
+      // 每行一项
+      for(var it=0; it<ALL.length; it++){
+        html+='<tr><td class="nm">'+ALL[it].nm+'</td>';
+        for(var dd=0;dd<7;dd++){
+          var ds2=addDays(thisSunday,off+dd);
+          var future = ds2>t;
+          var cls="", sym;
+          if(future){ cls="dash"; sym="—"; }
+          else if(isChecked(ds2,ALL[it].id)){ cls="y"; sym="✓"; }
+          else { cls="n"; sym="✗"; }
+          html+='<td class="'+cls+(ds2===t?' today':'')+'">'+sym+'</td>';
+        }
+        html+='</tr>';
+      }
+      // 每日完成数
+      html+='<tr class="daysum"><td class="nm">当日完成</td>';
+      for(var d3=0;d3<7;d3++){
+        var ds3=addDays(thisSunday,off+d3);
+        if(ds3>t){ html+='<td class="dash'+(ds3===t?' today':'')+'">—</td>'; }
+        else{ html+='<td class="'+(ds3===t?'today':'')+'">'+doneCount(ds3)+'</td>'; }
+      }
+      html+='</tr></table></div>';
+    }
+    box.innerHTML=html;
+  }
+
+  // ---- 导出 / 清空 ----
+  function exportJSON(){
+    try{
+      var blob=new Blob([JSON.stringify(DB,null,2)],{type:"application/json"});
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a");
+      a.href=url; a.download="傻白打卡记录_"+todayStr()+".json";
+      document.body.appendChild(a); a.click();
+      setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(url);},200);
+    }catch(e){ alert("导出失败："+e.message); }
+  }
+  function clearAll(){
+    if(!confirm("确定清空【所有】历史记录吗？此操作无法撤销。")) return;
+    if(!confirm("再确认一次：真的要删除全部打卡记录？")) return;
+    DB.days={}; save(DB); renderToday(); refreshStats(); renderOverview();
+  }
+
+  // ---- tab 切换 ----
+  function showTab(which){
+    var tt=document.getElementById("tabToday"), ov=document.getElementById("tabOverview");
+    var pT=document.getElementById("pageToday"), pO=document.getElementById("pageOverview");
+    if(which==="today"){ tt.classList.add("on");ov.classList.remove("on");pT.classList.remove("hide");pO.classList.add("hide"); }
+    else{ ov.classList.add("on");tt.classList.remove("on");pO.classList.remove("hide");pT.classList.add("hide"); renderOverview(); }
+  }
+
+  // ---- 自检 & 启动 ----
+  function boot(){
+    var d=document.getElementById("diag");
+    try{
+      if(TOTAL!==20) throw new Error("项目数异常："+TOTAL);
+      renderToday(); refreshStats(); renderOverview();
+      if(storageOK){ d.className="diag ok"; d.textContent="数据正常 ✓ 已加载 "+TOTAL+" 项 · 记录自动保存"; }
+      else{ d.className="diag bad"; d.textContent="警告：本机浏览器存储不可用（file:// 环境），记录只在本次页面有效。请通过网址（如 GitHub Pages）打开以长期保存。"; }
+    }catch(e){
+      d.className="diag bad"; d.textContent="加载出错："+e.message;
+    }
+    document.getElementById("tabToday").onclick=function(){showTab("today");};
+    document.getElementById("tabOverview").onclick=function(){showTab("overview");};
+    document.getElementById("btnExport").onclick=exportJSON;
+    document.getElementById("btnClear").onclick=clearAll;
+    // 跨零点刷新（页面开着跨过0点时）
+    setInterval(function(){ if(document.getElementById("pageToday").classList.contains("hide")===false){ renderToday(); refreshStats(); } }, 60000);
+  }
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot);
+  else boot();
+})();
+</script>
+</body>
+</html>
