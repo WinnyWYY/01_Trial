@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>傻白每日打卡</title>
+<style>
+:root{--b:#2f5cff;--g:#16a34a;--r:#dc2626;--mut:#64748b;--bd:#e5e7eb;--bg:#f4f6fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang TC",sans-serif;background:var(--bg);color:#0f172a;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:640px;margin:0 auto;padding:12px 14px 80px}
+.chk{font-size:12px;padding:6px 8px;border-radius:8px;background:#eef2ff;margin-bottom:10px}
+.chk.bad{background:#fee2e2;color:var(--r)}
+.cards{display:flex;gap:8px;margin-bottom:10px}
+.card{flex:1;background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px 6px;text-align:center}
+.card b{font-size:22px;color:var(--b)}
+.card i{display:block;font-style:normal;font-size:12px;color:var(--mut);margin-top:2px}
+.bar{height:6px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin-bottom:12px}
+.bar>i{display:block;height:100%;background:var(--b);transition:.2s}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;border:1px solid var(--bd);background:#fff;padding:10px;border-radius:10px;font-size:15px}
+.tabs button.on{background:var(--b);color:#fff;border-color:var(--b)}
+.grp{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:4px 12px;margin-bottom:10px}
+.grp h3{font-size:14px;margin:10px 0 4px;color:var(--mut)}
+.item{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid #f1f5f9;cursor:pointer}
+.item:last-child{border:0}
+.box{width:22px;height:22px;border:2px solid #cbd5e1;border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.item.on .box{background:var(--g);border-color:var(--g)}
+.item.on .nm{color:var(--mut);text-decoration:line-through}
+.item.ro{cursor:default}
+.box.nox{border-color:#fca5a5;color:var(--r)}
+.nm{font-size:15px}.sub{margin-left:auto;font-size:11px;color:var(--mut);text-align:right;max-width:45%}
+.miss{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.miss h3{margin:0 0 8px;font-size:14px;color:var(--r)}
+.tag{display:inline-block;background:#fee2e2;color:var(--r);padding:6px 10px;border-radius:20px;font-size:13px;margin:0 6px 6px 0;cursor:pointer}
+textarea{width:100%;border:1px solid var(--bd);border-radius:12px;padding:10px;font-size:15px;min-height:70px;background:#fff}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--bd);border-radius:12px;overflow:hidden;font-size:13px}
+th,td{border:1px solid #f1f5f9;padding:6px 2px;text-align:center}
+th{background:#f8fafc;color:var(--mut);font-weight:500}
+td.day{color:var(--mut);font-size:11px}
+td.cell{cursor:pointer}
+td.full{background:#e8f5e9}td.full .mk{color:#15803d;font-weight:700}
+td.part{background:#f0e6d8}td.part .mk{color:#92643a}
+td.none{background:#f2f2f2}td.none .mk{color:#cbd5e1}
+td.fut{background:#fff}td.fut .mk{color:#cbd5e1}
+td.now{outline:2px solid var(--b);outline-offset:-2px}
+.detail{margin-top:6px}
+.dsum{font-size:13px;color:var(--mut);background:#fff;border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px}
+.foot{display:flex;gap:8px;margin-top:14px}
+.foot button{flex:1;border:1px solid var(--bd);background:#fff;padding:11px;border-radius:10px;font-size:14px}
+.foot .del{color:var(--r)}
+.tip{font-size:12px;color:var(--mut);line-height:1.7;background:#fff;border:1px solid var(--bd);border-radius:12px;padding:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="chk" class="chk">正在检查…</div>
+  <div class="cards">
+    <div class="card"><b id="cStreak">—</b><i>连续打卡(天)</i></div>
+    <div class="card"><b id="cToday">0/0</b><i>今日完成</i></div>
+    <div class="card"><b id="cWeek">0</b><i>本周已打(项)</i></div>
+  </div>
+  <div class="bar"><i id="bar" style="width:0"></i></div>
+  <div class="tabs">
+    <button data-v="0" class="on">今日打卡</button>
+    <button data-v="1">两周总览</button>
+    <button data-v="2">说明</button>
+  </div>
+  <div id="v0"></div>
+  <div id="v1" hidden></div>
+  <div id="v2" hidden></div>
+  <div class="foot">
+    <button id="exp">导出记录(JSON)</button>
+    <button class="del" id="clr">清空今天</button>
+  </div>
+</div>
+<script src="data.js"></script>
+<script id="app">
+(function(){
+"use strict";
+var TOTAL=30;
+var NODES=[
+ ["09:00 早课",9,[["匹莫苯丹（心脏药）","1/8颗"],["胰酶","撒一点"],["艾波克 Apoquel 3.6mg","半颗"],["安替诺 Antinol Plus","1粒"],["血压药（贝那普利+氨氯地平）","1颗"],["肠宁 诺安肠宁","半袋"],["胆汁酸 爱宠欣","半袋"],["安肾 AminAvast","1颗"],["医仕高 补血肝精","0.5mL（半管）"],["叶黄素 Ultra-Vision","1颗"],["滴眼 ①","东沙→干细胞→新噬角，每眼1滴"],["速高捷 薄涂","薄涂双眼"]]],
+ ["12:00 午间",12,[["幽宁 诺安幽宁","1支（餐前1h约11:00）"],["血栓药（氯吡格雷）","1颗（固定中午）"],["胰酶","撒一点"],["滴眼 ②","三种各1滴"],["速高捷 薄涂","薄涂双眼"]]],
+ ["15:00 下午",15,[["滴眼 ③","三种各1滴"],["速高捷 薄涂","薄涂双眼"]]],
+ ["18:00 晚课",18,[["胰酶","撒一点"],["安替诺 Antinol Plus","1粒"],["血压药","1颗"],["肠宁 诺安肠宁","半袋"],["胆汁酸 爱宠欣","半袋"],["安肾 AminAvast","1颗"],["医仕高 补血肝精","0.5mL（半管）"],["滴眼 ④","三种各1滴"],["速高捷 薄涂","薄涂双眼"]]],
+ ["21:00 睡前",21,[["滴眼 ⑤","三种各1滴；溃疡未愈可加第6次"],["速高捷 厚涂","厚涂双眼（仅睡前）"]]]
+];
+var ITEMS=[];NODES.forEach(function(nd){nd[2].forEach(function(it){ITEMS.push({id:ITEMS.length+1,node:nd[0],name:it[0],dose:it[1]});});});
+function pad(n){return n<10?"0"+n:""+n}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+var TODAY=ymd(new Date());
+var NOWH=new Date().getHours();
+function hist(){var h={};try{var w=window.HISTORY;if(w&&typeof w=="object"){for(var k in w){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&Array.isArray(w[k]))h[k]=w[k].filter(function(x){return x>=1&&x<=TOTAL});}}}catch(e){}return h;}
+var HISTORY=hist();
+function loadToday(){var t={date:TODAY,done:[],note:""};try{var s=JSON.parse(localStorage.getItem("sb")||"{}");if(s&&Array.isArray(s.done)){if(s.date===TODAY){t=s}else{HISTORY[s.date]=s.done;t.yday=s}}}catch(e){}return t;}
+var T=loadToday();
+function save(){try{localStorage.setItem("sb",JSON.stringify(T));return true}catch(e){return false}}
+function isDone(i){return T.done.indexOf(i)>=0}
+function setDone(i,v){var k=T.done.indexOf(i);if(v&&k<0)T.done.push(i);if(!v&&k>=0)T.done.splice(k,1);}
+function doneOf(d){if(d===TODAY)return T.done;return HISTORY[d]||[];}
+function streak(){var n=0,dt=new Date();for(var i=0;i<365;i++){var k=ymd(dt);var c=doneOf(k).length;if(c>0){n++}else if(k!==TODAY){break}dt.setDate(dt.getDate()-1);}return n;}
+function weekCount(){var now=new Date();var wd=(now.getDay()+6)%7;var mon=new Date(now);mon.setDate(now.getDate()-wd);var s=0;for(var i=0;i<7;i++){var d=new Date(mon);d.setDate(mon.getDate()+i);s+=doneOf(ymd(d)).length;if(ymd(d)===TODAY)break;}return s;}
+function listHtml(d,editable){var done=doneOf(d);var h="";NODES.forEach(function(nd){h+='<div class="grp"><h3>'+nd[0]+'</h3>';nd[2].forEach(function(it){var n=ITEMS.filter(function(x){return x.node===nd[0]&&x.name===it[0]})[0].id;var on=done.indexOf(n)>=0;var cls="item"+(on?" on":"")+(editable?"":" ro");var box=on?'<span class="box">✓</span>':(editable?'<span class="box"></span>':'<span class="box nox">✗</span>');h+='<div class="'+cls+'" data-n="'+n+'">'+box+'<span class="nm">'+it[0]+'</span><span class="sub">'+it[1]+'</span></div>';});h+='</div>';});return h;}
+function renderToday(){var host=document.getElementById("v0");var h="";var due=[];NODES.forEach(function(nd){if(NOWH>=nd[1]){ITEMS.forEach(function(it){if(it.node===nd[0]&&!isDone(it.id))due.push(it);});}});
+  if(due.length){h+='<div class="miss"><h3>已到点未打（点标签补打）</h3>';due.forEach(function(x){h+='<span class="tag" data-n="'+x.id+'">'+x.name+'</span>';});h+='</div>';}
+  h+=listHtml(TODAY,true);
+  h+='<textarea id="note" placeholder="今天有什么情况，写一行…（拒食·软便·漏服）">'+(T.note||"")+'</textarea>';
+  host.innerHTML=h;var ta=document.getElementById("note");if(ta)ta.oninput=function(){T.note=ta.value;save();};}
+class Board{
+  constructor(hist,today){this.h=hist;this.t=today;this.sel=null;}
+  keys(d){return this.h[d]||[];}
+  state(d){var c=doneOf(d).length;if(d>this.t)return c>0?"part":"fut";if(c>=TOTAL)return"full";if(c===0)return d===this.t?"fut":"none";return"part";}
+  cell(d){var dt=new Date(d+"T00:00");var c=doneOf(d).length;var st=this.state(d);var mk=st==="full"?"✓":st==="none"?"✗":st==="fut"?(d>this.t?"—":"·"):c+"/"+TOTAL;var cls="cell "+st+(d===this.t?" now":"");return '<td class="'+cls+'" data-d="'+d+'"><div class="day">'+dt.getDate()+'</div><div class="mk">'+mk+'</div></td>';}
+  week(base){var nm=["日","一","二","三","四","五","六"];var h='<table style="margin-bottom:10px"><tr>';nm.forEach(function(n){h+='<th>'+n+'</th>'});h+='</tr><tr>';for(var i=0;i<7;i++){var dd=new Date(base);dd.setDate(base.getDate()+i);h+=this.cell(ymd(dd));}h+='</tr></table>';return h;}
+  detail(d){var done=this.keys(d);var miss=ITEMS.filter(function(x){return done.indexOf(x.id)<0}).map(function(x){return x.name});var h='<div class="detail"><div class="dsum"><b>'+d+'</b>　已完成 '+done.length+'/'+TOTAL;h+=miss.length?('，漏：'+miss.join('、')):'，全部完成';h+='</div>'+listHtml(d,false)+'</div>';return h;}
+  render(){var sun=new Date();sun.setDate(sun.getDate()-sun.getDay());sun.setDate(sun.getDate()-14);var h='<div class="tip" style="margin-bottom:10px">点任意一天查看当天明细。过去日期只读，补打请回「今日打卡」。</div>';for(var w=0;w<3;w++){var base=new Date(sun);base.setDate(sun.getDate()+w*7);h+=this.week(base);}h+='<div id="detail"></div>';document.getElementById("v1").innerHTML=h;}
+  onClick(d){if(!d)return;this.sel=(this.sel===d?null:d);var el=document.getElementById("detail");el.innerHTML=this.sel?this.detail(this.sel):"";}
+}
+var board=null;
+function renderWeek(){board=new Board(HISTORY,TODAY);board.render();}
+function renderInfo(){document.getElementById("v2").innerHTML='<div class="tip">用法：点一下即打卡，自动存档。<br>· 走网址（GitHub Pages）打开时记录稳定保存；在 file:// 本地打开会标红，关页面就丢。<br>· 历史数据存于同目录 data.js，补录只改它。<br>· 「导出记录(JSON)」生成全部存档，可粘贴备份。<br>· 30 项＝早课12／午间5／下午2／晚课9／睡前2；每次滴眼后薄涂速高捷，仅睡前厚涂。<br>· 总览底色：浅绿=全打满，浅咖啡=过去没打完，浅灰=过去完全没打，白底=今天/未来。<br>· 换手机需重新加到主屏幕，记录不跨设备。</div>';}
+function refresh(){document.getElementById("cToday").textContent=T.done.length+"/"+TOTAL;document.getElementById("cStreak").textContent=streak();document.getElementById("cWeek").textContent=weekCount();document.getElementById("bar").style.width=(T.done.length/TOTAL*100)+"%";}
+var cur=0;
+function show(v){cur=v;for(var i=0;i<3;i++){document.getElementById("v"+i).hidden=(i!==v);}var bs=document.querySelectorAll(".tabs button");for(var j=0;j<bs.length;j++)bs[j].className=(j===v)?"on":"";if(v===0)renderToday();if(v===1)renderWeek();if(v===2)renderInfo();refresh();}
+document.addEventListener("click",function(e){
+  var c=e.target.closest("td.cell");if(c&&cur===1){board.onClick(c.getAttribute("data-d"));return;}
+  var b=e.target.closest(".item,.tag");if(!b)return;var n=parseInt(b.getAttribute("data-n"),10);if(!n)return;
+  if(cur!==0)return;
+  if(b.className.indexOf("item")>=0){setDone(n,!isDone(n));}else{setDone(n,true);}
+  save();try{renderToday();refresh();}catch(err){var el=document.getElementById("chk");el.className="chk bad";el.textContent="渲染出错："+err.message;}
+});
+document.querySelectorAll(".tabs button").forEach(function(btn){btn.onclick=function(){show(parseInt(btn.getAttribute("data-v"),10));};});
+document.getElementById("exp").onclick=function(){var all=Object.assign({},HISTORY);all[TODAY]=T.done;var s=JSON.stringify(all,null,1);try{var blob=new Blob([s],{type:"application/json"});var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="傻白打卡记录.json";a.click();}catch(e){prompt("复制以下内容保存：",s);}};
+document.getElementById("clr").onclick=function(){if(confirm("确定清空今天所有打卡？")){T.done=[];T.note="";save();renderToday();refresh();}};
+function setChk(){var el=document.getElementById("chk");try{if(!save()){el.className="chk bad";el.textContent="警告：本地存储不可用（file:// 环境），记录关页面就丢，请用网址打开";return;}el.className="chk";el.textContent="数据正常 · 已加载 "+ITEMS.length+" 项";}catch(e){el.className="chk bad";el.textContent="自检异常："+e.message;}}
+try{setChk();show(0);}catch(e){var el=document.getElementById("chk");el.className="chk bad";el.textContent="初始化失败："+e.message;}
+})();
+</script>
+</body>
+</html>
